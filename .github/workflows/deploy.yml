@@ -80,7 +80,7 @@ jobs:
         shell: bash
 
     env:
-      S3_BUCKET: ${{ var.S3_BUCKET }}
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
       CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
 
     steps:
