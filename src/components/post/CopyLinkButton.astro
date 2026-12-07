@@ -1,0 +1,48 @@
+---
+import { Files, Check } from "@lucide/astro";
+
+interface Props {
+  url: string;
+}
+const { url } = Astro.props;
+---
+
+<div class="contents" data-copy-link data-url={url}>
+  <button
+    id="copy-link"
+    class="group/copy focus-visible:text-foreground grid size-7 place-items-center border border-white/10 bg-white/4 text-white/70 transition-colors hover:border-white/25 hover:text-white focus-visible:border-white/40 focus-visible:outline-none"
+    aria-label="Copy link"
+    title="Copy link"
+    type="button"
+  >
+    <Files class="size-4 group-data-[copied=true]/copy:hidden" stroke-width={1.5} />
+    <Check class="hidden size-4 group-data-[copied=true]/copy:block" stroke-width={1.5} />
+  </button>
+  <span id="copy-status" class="sr-only" aria-live="polite"></span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-copy-link]").forEach((root) => {
+    const btn = root.querySelector("button")!;
+    const status = document.querySelector<HTMLElement>("[data-status]")!;
+    let timer: number | undefined;
+
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(root.dataset.url!);
+
+        btn.dataset.copied = "true";
+        status.textContent = "Link copied";
+      } catch {
+        if (status) status.textContent = "Could not copy link";
+        return;
+      }
+
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        btn.dataset.copied = "false";
+        status.textContent = "";
+      }, 2000);
+    });
+  });
+</script>

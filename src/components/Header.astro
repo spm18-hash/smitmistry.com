@@ -1,33 +1,124 @@
 ---
-import Social from "./Social.astro";
+import { Tent } from "@lucide/astro";
 ---
 
-<header>
-    <nav>
-        <a href="/">{"Home"}</a>
-        <a href="/">{"Blog"}</a>
-        <a href="/">{"Work"}</a>
-    </nav>
+<header
+  transition:persist
+  id="site-header"
+  class="fixed top-0 left-0 z-50 mx-auto flex w-full flex-col items-center justify-between overflow-visible border-b border-white/10 bg-[#1e1e1e] px-3 py-2 transition-[background-color,border-color,color,translate,top] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-[scrolled=true]:bg-[#0f0f0f] motion-reduce:transition-none md:left-1/2 md:w-[calc(100%-2rem)] md:max-w-310 md:-translate-x-1/2 md:border data-[scrolled=false]:md:top-4"
+>
+  <nav class="flex w-full items-center justify-between gap-5">
+    <a href="/" class="flex shrink-0 items-center gap-2">
+      <Tent class:list={["h-6 w-auto"]} />
+      <span class="text-xl leading-normal font-semibold tracking-tight">Smit</span>
+    </a>
+    <ul class="hidden items-center gap-5 font-mono lg:flex">
+      <li>
+        <a
+          class="flex items-center px-2 text-sm leading-normal tracking-[-0.01em] uppercase"
+          href="/"
+        >
+          {"Home"}
+        </a>
+      </li>
+      <li>
+        <a
+          class="flex items-center px-2 text-sm leading-normal tracking-[-0.01em] uppercase"
+          href="/"
+        >
+          {"Blog"}
+        </a>
+      </li>
+      <li>
+        <a
+          class="flex items-center px-2 text-sm leading-normal tracking-[-0.01em] uppercase"
+          href="/"
+        >
+          {"Work"}
+        </a>
+      </li>
+    </ul>
 
-    <Social />
+    <div class="flex h-9 shrink-0 items-center gap-2 lg:hidden lg:justify-self-end">
+      <!-- <a
+                href="/"
+                class="uppercase font-mono px-2 py-1.5 whitespace-nowrap border border-white bg-white text-black text-sm leading-normal tracking-[-0.01em]"
+            >
+                get started – free
+            </a> -->
+      <button
+        id="menu-toggle"
+        aria-label="Toggle menu"
+        class="group flex size-8 flex-col items-center justify-center gap-1.25 lg:hidden"
+        type="button"
+      >
+        <span class="h-0.5 w-5 origin-center bg-white transition-all duration-300 group-aria-expanded:translate-y-1.75 group-aria-expanded:rotate-45"></span>
+        <span class="h-0.5 w-5 bg-white transition-all duration-300 group-aria-expanded:opacity-0"></span>
+        <span class="h-0.5 w-5 origin-center bg-white transition-all duration-300 group-aria-expanded:-translate-y-1.75 group-aria-expanded:-rotate-45"></span>
+      </button>
+    </div>
+  </nav>
+
+  <div
+    id="mobile-menu"
+    inert
+    class="grid w-full grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out data-[open=true]:grid-rows-[1fr] lg:hidden"
+  >
+    <div class="min-h-0 overflow-hidden">
+      <nav class="mt-2 flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-t border-white/10 py-4">
+        <a
+          href="/blog"
+          class="flex w-full items-center justify-between px-4 py-2 font-mono text-sm leading-normal tracking-[-0.01em] text-white uppercase transition-colors duration-300"
+        >
+          Blog
+        </a>
+        <a
+          href="/about"
+          class="flex w-full items-center justify-between px-4 py-2 font-mono text-sm leading-normal tracking-[-0.01em] text-white uppercase transition-colors duration-300"
+        >
+          About
+        </a>
+      </nav>
+    </div>
+  </div>
 </header>
 
-<style>
-    header {
-        height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        letter-spacing: -0.02em;
+<script>
+  const button = document.getElementById("menu-toggle") as HTMLButtonElement;
+  const menu = document.getElementById("mobile-menu");
 
-        & nav {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
+  const header = document.getElementById("site-header");
+  const THRESHOLD = 5; // px scrolled before the color changes
 
-        & a:hover {
-            color: var(--color-fg);
-        }
-    }
-</style>
+  function onScroll() {
+    header?.setAttribute("data-scrolled", String(window.scrollY > THRESHOLD));
+  }
+
+  onScroll(); // handles page loads that restore a scrolled position
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  function setOpen(open: boolean) {
+    button?.setAttribute("aria-expanded", String(open));
+    menu?.setAttribute("data-open", String(open));
+    menu?.toggleAttribute("inert", !open);
+  }
+
+  button?.addEventListener("click", () => {
+    setOpen(button.getAttribute("aria-expanded") !== "true");
+  });
+
+  // close after tapping a link
+  menu?.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => setOpen(false));
+  });
+
+  // close on Escape
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOpen(false);
+  });
+
+  // reset if the screen grows past the lg breakpoint
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
+    if (e.matches) setOpen(false);
+  });
+</script>

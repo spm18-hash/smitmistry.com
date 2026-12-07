@@ -1,0 +1,22 @@
+---
+import { Picture } from "astro:assets";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+}
+const { src, alt } = Astro.props;
+---
+
+<div class="relative col-span-full row-start-2 mx-auto mt-10 aspect-video w-full max-w-200 overflow-hidden border border-white/7.5 md:mt-14">
+  <Picture
+    formats={["webp"]}
+    fallbackFormat="webp"
+    {src}
+    widths={[480, 800]}
+    sizes="(max-width: 800px) 100vw, 800px"
+    {alt}
+    fetchpriority="high"
+    loading="eager"
+  />
+</div>

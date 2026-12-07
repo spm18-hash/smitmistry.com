@@ -1,0 +1,51 @@
+---
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import BlogLayout from "@layouts/BlogLayout.astro";
+import { routes } from "@lib/routes";
+import PostCover from "@components/post/PostCover.astro";
+import PostHeader from "@components/post/PostHeader.astro";
+import PostMeta from "@components/post/PostMeta.astro";
+import { getSortedPosts } from "@lib/posts";
+
+export const getStaticPaths = (async () => {
+  const posts = await getSortedPosts();
+
+  return posts.map((post) => ({
+    params: { id: post.id },
+    props: { post },
+  }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props;
+const { title, cover, coverAlt, pubDate, categories } = post.data;
+const category = categories?.[0];
+
+const crumbs = [
+  { label: "Blog", href: routes.blog },
+  ...(category ? [{ label: category, href: routes.category(category) }] : []),
+];
+
+const postUrl = new URL(`/blog/${post.id}`, Astro.site).href;
+const { Content } = await render(post);
+---
+
+<BlogLayout title={post.data.title} image={{ src: routes.og(post.id), alt: `${post.data.title}` }}>
+  <div class="relative">
+    <div class="pointer-events-none absolute inset-0 z-40 mx-auto hidden w-full max-w-310 border-x border-white/7.5 lg:block"></div>
+    <section class="pt-28 md:pt-32">
+      <div class="mx-auto max-w-310 px-6 lg:px-0">
+        <div class="relative grid grid-cols-1 grid-rows-[auto_auto_auto_auto_auto_auto_auto_1fr_5rem]">
+          <article class="col-span-full row-start-1 row-end-7 grid min-w-0 grid-cols-subgrid grid-rows-subgrid">
+            <PostHeader {title} {crumbs} />
+            <PostCover src={cover} alt={coverAlt} />
+            <PostMeta date={pubDate} {title} url={postUrl} />
+            <div class="typeset">
+              <Content />
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+</BlogLayout>

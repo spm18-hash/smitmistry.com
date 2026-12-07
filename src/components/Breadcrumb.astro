@@ -1,0 +1,26 @@
+---
+interface Props {
+  crumbs: { label: string; href: string }[];
+}
+
+const { crumbs } = Astro.props;
+---
+
+<nav class="mb-1" aria-label="Breadcrumb">
+  <ol class="flex items-center gap-2 text-sm text-white/45">
+    {crumbs.map((crumb, i) => (
+      <>
+        {i > 0 && (
+          <li class="text-white/25" aria-hidden="true">
+            /
+          </li>
+        )}
+        <li>
+          <a class="capitalize transition-colors hover:text-white" href={crumb.href}>
+            {crumb.label}
+          </a>
+        </li>
+      </>
+    ))}
+  </ol>
+</nav>

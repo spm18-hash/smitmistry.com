@@ -1,25 +1,37 @@
 {
   "name": "smitmistry",
-  "type": "module",
   "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "preview": "astro preview --host",
+    "astro": "astro",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "^0.3.8",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@lucide/astro": "^1.87.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "satori": "^0.29.1",
+    "satteri": "^0.11.7",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/compiler-rs": "^0.5.3",
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.81.0"
+  },
   "engines": {
     "node": ">=22.12.0"
   },
-  "scripts": {
-    "dev": "astro dev --port 3000 --host",
-    "build": "astro build",
-    "preview": "astro preview --port 3000",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "@astrojs/markdown-satteri": "^0.3.5",
-    "@astrojs/sitemap": "^3.7.3",
-    "astro": "^7.2.2",
-    "satori": "^0.29.0",
-    "sharp": "^0.35.3"
-  },
-  "packageManager": "pnpm@11.22.0",
-  "devDependencies": {
-    "@types/node": "^26.2.0"
-  }
+  "trustedDependencies": [
+    "esbuild",
+    "sharp"
+  ]
 }

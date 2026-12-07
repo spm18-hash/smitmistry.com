@@ -1,7 +1,10 @@
 ---
-title: I Migrated My Astro Site from Vercel to AWS. The CDN Routing Was the Weird Part.
+title: I migrated my Astro site from Vercel to AWS
 description: I moved my personal Astro website from Vercel to AWS because I wanted to understand what Vercel was abstracting away.
+cover: "./cover.webp"
+coverAlt: "This cover alt"
 pubDate: 2026-08-18
+categories: ["release"]
 ---
 
 The migration itself was straightforward. The interesting part came afterward, when the same CloudFront distribution served my root domain from Los Angeles while `www` was served from Mumbai. The fix turned out to have nothing to do with S3, CloudFront configuration, or Route 53.
@@ -75,8 +78,6 @@ There is no EC2 instance. No server to patch. No database. No Docker container.
 
 For this particular website, I didn't need any of them.
 
----
-
 ## Why S3 is the origin instead of a public website bucket
 
 The obvious setup for a static website is to make S3 public and serve files directly from it.
@@ -101,8 +102,6 @@ That gives me one place to deal with HTTPS, caching, domains, and edge delivery.
 
 This also means I can change the CDN configuration without changing how the files are stored.
 
----
-
 ## CloudFront handles the public website
 
 CloudFront is the part that actually serves the website to visitors.
@@ -121,8 +120,6 @@ The TLS certificate comes from ACM. One CloudFront-specific detail caught me the
 That initially looks backwards.
 
 It makes more sense once you stop thinking of CloudFront as a Mumbai AWS service. CloudFront is a global service, and the certificate is associated with the global distribution.
-
----
 
 ## Route 53 handles DNS, but Namecheap still owns the domain
 
@@ -153,8 +150,6 @@ S3
 Moving DNS to Route 53 doesn't mean transferring the domain registration away from Namecheap.
 
 The domain stays registered at Namecheap. The authoritative nameservers point at Route 53.
-
----
 
 ## GitHub Actions deploys to AWS without storing AWS keys
 
@@ -212,8 +207,6 @@ The useful part here isn't that the YAML is complicated. It isn't.
 
 The useful part is understanding **who is allowed to do what, and how that identity is established.**
 
----
-
 ## Then the website was inexplicably slow
 
 After the migration was working, I noticed something strange.
@@ -265,8 +258,6 @@ curl -sI https://smitmistry.com \
 ```
 
 That's when the problem became interesting.
-
----
 
 ## The same CloudFront distribution was using different POPs
 
@@ -330,8 +321,6 @@ The root domain was still getting sent to LAX.
 
 That was useful, though. It eliminated one whole category of possible problems.
 
----
-
 ## DNS resolvers turned out to be the variable
 
 I then queried the domain through different recursive resolvers.
@@ -388,8 +377,6 @@ The recursive resolver had client subnet information available when resolving th
 
 That helped explain why different recursive DNS resolvers could result in different CloudFront edge selections.
 
----
-
 ## Changing DNS fixed the latency
 
 I had been using Cloudflare's:
@@ -444,8 +431,6 @@ www.smitmistry.com
 
 The numbers vary from request to request, but the difference from the original 1.5+ second requests was obvious.
 
----
-
 ## What didn't fix it
 
 A few things I initially suspected turned out not to be the cause.
@@ -476,8 +461,6 @@ S3 wasn't the problem either.
 
 The object was already being served through CloudFront, and the ETag matched between requests.
 
----
-
 ## Why I still prefer this setup over a managed frontend platform
 
 I don't think the lesson here is "AWS is better than Vercel."
@@ -506,8 +489,6 @@ If something breaks, I have somewhere to look.
 
 That's the part I wanted.
 
----
-
 ## What I would use AWS for, and what I wouldn't
 
 For this website, AWS makes sense because it's static.
@@ -527,8 +508,6 @@ With AWS, I get more control.
 I also get more opportunities to break things.
 
 Both are real benefits.
-
----
 
 ## What this migration taught me
 
@@ -567,8 +546,6 @@ The interesting difference was happening **before the request even reached the e
 That's the kind of thing managed platforms make easy to ignore.
 
 And, honestly, that's exactly why I wanted to do this migration in the first place.
-
----
 
 ## The final setup
 

@@ -1,56 +1,37 @@
 ---
-import { getCollection } from "astro:content";
-import Layout from "../layouts/Layout.astro";
-import Date from "../components/Date.astro";
-const posts = await getCollection("blog");
+import { getSortedPosts } from "@lib/posts";
+import Layout from "@layouts/Layout.astro";
+import FormattedDate from "@components/FormattedDate.astro";
+import { routes } from "@lib/routes";
 
-export const ogMeta = {
-    title: "Your Site Name",
-    description: "Your tagline here",
-};
+const posts = await getSortedPosts();
 ---
 
 <Layout title={"Home"}>
-    <ul>
-        {
-            posts.map((post) => (
-                <li>
-                    <a href={`/posts/${post.id}`}>{post.data.title}</a>
-                    <Date date={post.data.pubDate} />
-                </li>
-            ))
-        }
-    </ul>
+  <main class="mx-auto mt-12 max-w-310 px-6 lg:px-0">
+    <h1 class="sr-only">Blog</h1>
+    <div class="mt-20 border-white/7.5 pb-32 lg:border-x">
+      <ul class="border-t border-white/7.5 [&:has(li:hover)>li:not(:hover)]:opacity-50 lg:[&>li]:px-5">
+        {posts.map(({ id, data }) => (
+          <li class="transition-opacity">
+            <article class="group relative grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 border-b border-white/7.5 py-4 md:grid-cols-[1fr_9rem_6rem]">
+              <h3 class="text-pretty">
+                <a
+                  class="text-white/80 transition-colors duration-200 ease-out outline-none group-hover:text-white after:absolute after:inset-0 focus-visible:text-white focus-visible:after:outline-2 focus-visible:after:outline-white motion-reduce:transition-none"
+                  href={routes.post(id)}
+                >
+                  {data.title}
+                </a>
+              </h3>
+              <p class="hidden truncate text-right text-sm tracking-normal text-white/45 capitalize transition-colors duration-200 ease-out group-hover:text-white/70 motion-reduce:transition-none md:block">
+                {data.categories?.join(", ")}
+              </p>
+
+              <FormattedDate date={data.pubDate} />
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </main>
 </Layout>
-
-<style>
-    ul {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-        list-style: none;
-    }
-
-    li {
-        &:before {
-            content: "#";
-            position: absolute;
-            left: 0;
-        }
-
-        position: relative;
-        padding-left: 1.5rem;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 0.625rem;
-
-        & a {
-            font-size: 1.025rem;
-            text-wrap: pretty;
-            font-weight: 500;
-            display: inline-block;
-            text-decoration: underline;
-        }
-    }
-</style>

@@ -1,0 +1,53 @@
+<script>
+  const BUTTON_CLASS =
+    "group absolute top-1.5 right-1 grid size-8 place-items-center text-white/50 transition-colors duration-300 hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
+  const ICON_CLASS = "size-4";
+
+  const svg = (extraClass: string, paths: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" class="${ICON_CLASS} ${extraClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+  const BUTTON_HTML =
+    svg(
+      "group-data-[copied]:hidden",
+      `<path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/>`,
+    ) + svg("hidden group-data-[copied]:block", `<path d="M20 6 9 17l-5-5"/>`);
+
+  function createCopyButton(pre: HTMLPreElement) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = BUTTON_CLASS;
+    button.setAttribute("aria-label", "Copy code");
+    button.innerHTML = BUTTON_HTML;
+
+    let timeout: number;
+
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        button.dataset.copied = "";
+      } catch {
+        return;
+      }
+
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => delete button.dataset.copied, 2000);
+    });
+
+    return button;
+  }
+
+  function addCopyButtons() {
+    document.querySelectorAll<HTMLPreElement>("pre:not([data-has-copy])").forEach((pre) => {
+      pre.setAttribute("data-has-copy", "");
+
+      // wrap the pre so the button stays put when the code scrolls horizontally
+      const wrapper = document.createElement("div");
+      wrapper.style = "position: relative;";
+      pre.replaceWith(wrapper);
+      wrapper.append(pre, createCopyButton(pre));
+    });
+  }
+
+  // runs on first load and after <ClientRouter /> navigations.
+  document.addEventListener("astro:page-load", addCopyButtons);
+</script>

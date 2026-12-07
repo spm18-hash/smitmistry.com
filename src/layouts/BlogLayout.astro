@@ -1,0 +1,28 @@
+---
+import "@styles/global.css";
+
+import Header from "@components/Header.astro";
+import BaseHead, { type Props as HeadProps } from "@components/BaseHead.astro";
+import Footer from "@components/Footer.astro";
+import CodeCopy from "@components/CodeCopy.astro";
+
+interface Props extends HeadProps {
+  class?: string;
+}
+
+const { class: className, ...head } = Astro.props;
+---
+
+<html lang="en" class:list={["selection:bg-[#f0c988]/8 selection:text-[#f0c988]", className]}>
+  <head>
+    <BaseHead {...head} />
+  </head>
+  <body class="bg-[#0f0f0f] text-white">
+    <main>
+      <Header />
+      <slot />
+      <Footer />
+      <CodeCopy />
+    </main>
+  </body>
+</html>

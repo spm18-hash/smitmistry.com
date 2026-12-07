@@ -5,9 +5,7 @@ import fs from "node:fs/promises";
 import sharp from "sharp";
 
 export async function generateOgImage(post: CollectionEntry<"blog">) {
-  const fontRegular = path.resolve(
-    "src/assets/fonts/JetBrainsMono-Regular.ttf",
-  );
+  const fontRegular = path.resolve("src/assets/fonts/GeistMono-Regular.ttf");
   const regularBuffer = await fs.readFile(fontRegular);
 
   const svg = await satori(

@@ -1,0 +1,18 @@
+---
+interface Props {
+  date: Date;
+}
+const { date } = Astro.props;
+
+const showYear = date.getUTCFullYear() !== new Date().getUTCFullYear();
+
+const formatted = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  ...(showYear && { year: "numeric" }),
+}).format(date);
+---
+
+<p class="text-right text-sm text-white/45 tabular-nums transition-colors duration-200 ease-out group-hover:text-white/70 motion-reduce:transition-none">
+  <time datetime={date.toISOString()}>{formatted}</time>
+</p>

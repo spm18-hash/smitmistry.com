@@ -1,0 +1,225 @@
+<div
+  class="dither relative aspect-auto min-h-56 w-full font-serif md:min-h-80"
+  style="mask-image: linear-gradient(transparent 0%, black 30%);"
+  role="img"
+  aria-label="Dither"
+>
+  <canvas class="absolute inset-0 block h-full w-full" aria-hidden="true"></canvas>
+</div>
+
+<script>
+  const WORD = "Smit";
+  let fontFamily = "serif";
+  const FONT = (px: number) => `400 ${px}px ${fontFamily}`;
+  const cellFor = (cssWidth: number) => Math.min(3, Math.max(1.5, cssWidth / 200));
+  const SPEED = 0.5;
+  const FRAME_MS = 60;
+
+  const VERT = `#version 300 es
+  void main() {
+    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  const FRAG = `#version 300 es
+  precision highp float;
+  precision highp int;
+
+  uniform sampler2D u_mask;
+  uniform float u_cell;
+  uniform float u_time;
+  out vec4 o;
+
+  const vec3 BACK  = vec3(10.0 / 255.0);
+  const vec3 FRONT = vec3(70.0 / 255.0);
+  const float BAYER[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
+
+  float hash(ivec2 p) {
+    uvec2 q = uvec2(p);
+    uint h = q.x * 374761393u + q.y * 668265263u;
+    h = (h ^ (h >> 13u)) * 1274126177u;
+    return float(h ^ (h >> 16u)) / 4294967295.0;
+  }
+
+  float vnoise(vec2 p) {
+    ivec2 i = ivec2(floor(p));
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + ivec2(1, 0)), f.x),
+               mix(hash(i + ivec2(0, 1)), hash(i + ivec2(1, 1)), f.x), f.y);
+  }
+
+  void main() {
+    ivec2 size = textureSize(u_mask, 0);
+    ivec2 c = min(ivec2(floor(gl_FragCoord.xy / u_cell)), size - 1);
+    float a = texelFetch(u_mask, c, 0).a;
+
+    float level = 0.1; // sparse background grid
+    if (a > 0.0) {
+      vec2 uv = (vec2(c) + 0.5) / vec2(size);
+      vec2 q = vec2(uv.x * 3.0 - u_time * 0.12, uv.y * 1.2 + u_time * 0.03);
+      float n = vnoise(q) * 0.65 + vnoise(q * 2.3 + 7.0) * 0.35;
+      float wordLevel = 0.08 + smoothstep(0.30, 0.70, n) * 0.55;
+      level = mix(level, wordLevel, a);
+    }
+
+    float th = (BAYER[(c.y & 3) * 4 + (c.x & 3)] + 0.5) / 20.0;
+    o = vec4(mix(BACK, FRONT, step(th, level)), 1.0);
+  }`;
+
+  function compile(gl: WebGL2RenderingContext, type: number, src: string) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(s) ?? "shader error");
+    return s;
+  }
+
+  // The word at cell resolution: one texel per dither cell, so the 2D canvas
+  // antialiasing gives true per-cell coverage (no point-sampling aliasing)
+  function buildMask(cols: number, rows: number) {
+    const c = document.createElement("canvas");
+    c.width = cols;
+    c.height = rows;
+    const ctx = c.getContext("2d")!;
+
+    ctx.font = FONT(100);
+    const m100 = ctx.measureText(WORD);
+    const inkH100 = m100.actualBoundingBoxAscent + m100.actualBoundingBoxDescent;
+    const size = Math.min(
+      (100 * cols * 0.96) / m100.width, // fill the width
+      (100 * rows * 0.28) / inkH100, // but never overflow the height
+    );
+
+    ctx.font = FONT(size);
+    const m = ctx.measureText(WORD);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(
+      WORD,
+      cols / 2,
+      rows / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
+    );
+    return c;
+  }
+
+  async function init() {
+    const root = document.querySelector<HTMLElement>(".dither");
+
+    const canvas = root?.querySelector("canvas");
+    const fallback = root?.querySelector<HTMLElement>("[data-fallback]");
+    if (!root || !canvas) return;
+
+    const gl = canvas.getContext("webgl2", {
+      alpha: false,
+      antialias: false,
+      powerPreference: "low-power",
+    });
+    if (!gl) return; // fallback text stays visible
+
+    fontFamily = getComputedStyle(root).fontFamily;
+    await document.fonts.load(FONT(100)).catch(() => {});
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let tex: WebGLTexture;
+    let uCell: WebGLUniformLocation | null;
+    let uTime: WebGLUniformLocation | null;
+    let t = 0;
+    let revealed = false;
+
+    const build = () => {
+      const prog = gl.createProgram()!;
+      gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+        throw new Error(gl.getProgramInfoLog(prog) ?? "link error");
+      gl.useProgram(prog);
+      gl.bindVertexArray(gl.createVertexArray()); // attribute-less draw still wants a VAO bound
+      uCell = gl.getUniformLocation(prog, "u_cell");
+      uTime = gl.getUniformLocation(prog, "u_time");
+      gl.uniform1i(gl.getUniformLocation(prog, "u_mask"), 0);
+      tex = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+
+    const draw = () => {
+      gl.uniform1f(uTime, t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!revealed && fallback) {
+        fallback.style.visibility = "hidden";
+        revealed = true;
+      }
+    };
+
+    const layout = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = root.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width * dpr));
+      const h = Math.max(1, Math.round(r.height * dpr));
+      canvas.width = w;
+      canvas.height = h;
+      const cellPx = Math.max(2, Math.round(cellFor(r.width) * dpr));
+      const cols = Math.ceil(w / cellPx);
+      const rows = Math.ceil(h / cellPx);
+
+      gl.viewport(0, 0, w, h);
+      gl.uniform1f(uCell, cellPx);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // texel (0,0) = bottom-left, same as gl_FragCoord
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildMask(cols, rows));
+      draw();
+    };
+
+    // Animation loop, only while the footer is on screen
+    let raf = 0,
+      last = 0,
+      prev = 0,
+      visible = false;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < FRAME_MS) return;
+      t += ((now - (prev || now)) / 1000) * SPEED;
+      prev = now;
+      last = now;
+      draw();
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      prev = 0;
+    };
+    const start = () => {
+      if (!raf && visible && !reduceMotion) raf = requestAnimationFrame(tick);
+    };
+
+    build();
+    layout();
+    new ResizeObserver(layout).observe(root);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) start();
+      else stop();
+    }).observe(root);
+
+    // GPU context can be dropped (tab discard, driver reset): rebuild everything
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      stop();
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      build();
+      layout();
+      start();
+    });
+  }
+
+  document.addEventListener("astro:page-load", init);
+</script>

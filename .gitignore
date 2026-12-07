@@ -13,3 +13,12 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+
+.cache
+
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+tfplan
+plan.txt
