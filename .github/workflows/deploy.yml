@@ -31,7 +31,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          version: 1.4.5
+          bun-version: 1.4.5
 
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -102,7 +102,7 @@ jobs:
       - name: Deploy hashed assets
         run: |
           aws s3 sync dist/_astro/ "s3://$S3_BUCKET/_astro/" \
-            --cache-controle "public,max-age=31536000,immutable"
+            --cache-control "public,max-age=31536000,immutable"
 
         # 2. Other static files (images, fonts, favicon...): cache for a day.
       - name: Deploy other static assets
